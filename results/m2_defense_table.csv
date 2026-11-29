@@ -1,0 +1,5 @@
+,Recall sans attaque,Précision,F1,Recall @ 2 %,Recall @ 5 %,Recall @ 10 %,Recall @ 30 %
+LightGBM X-SPIDE (fréquences),0.858,0.77,0.812,0.455,0.011,0.0,0.0
++ entraînement adversarial,0.835,0.786,0.81,0.67,0.42,0.25,0.023
+Comptes absolus,0.864,0.741,0.798,0.438,0.006,0.0,0.0
+Comptes + monotonie,0.693,0.378,0.489,0.693,0.693,0.693,0.693
