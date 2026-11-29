@@ -40,6 +40,10 @@ déni de service sur l'API.
 - Il peut émettre de nouvelles transactions depuis le wallet frauduleux :
   envois leurres de faible montant ($\varepsilon = 10^{-4}$ ETH) vers de
   nouvelles adresses, et étalement de son activité dans le temps.
+  - Le budget est défini sur le nombre total de transactions (envois + réceptions),
+  car la médiane des envois chez les fraudeurs est de 1.
+- Ces attaques sont heuristiques (non guidées par le modèle) : elles donnent une
+  borne optimiste de la robustesse.
 
 ## 5. Contraintes
 - **Ajout uniquement** : la blockchain est immuable. L'attaquant ne peut ni
