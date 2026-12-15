@@ -1,0 +1,6 @@
+# Plateforme ChainGuard (ui/) : pip install -r requirements/platform.txt
+-r base.txt
+-r m1.txt
+streamlit>=1.40
+altair>=5.5
+pytest>=8

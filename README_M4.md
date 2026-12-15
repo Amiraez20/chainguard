@@ -58,4 +58,4 @@ m4_baselines : 5–15 min (ADASYN + TomekLinks est l'étape la plus lente) · m4
 
 ## Pour l'équipe
 - **Amira** : `from src.common.elastic import index_alert` dans le listener et l'API ; `models/btc-xgb-v1.joblib` (dict `model`, `features`) si l'API doit scorer des transactions Bitcoin. Ajouter la variable `XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY` au service Kibana du docker-compose commun, sinon la règle critique ne peut pas être créée.
-- **Aya** : le champ `explanation_text` des alertes Bitcoin utilise un gabarit simple (`src/m4/seed.py::explanation`) ; à remplacer par `to_text()` quand il est prêt.
+- **Aya** : le champ `explanation_text` des alertes Bitcoin utilise `to_text()` (`src/xai/text.py`), comme les wallets et les contrats.
