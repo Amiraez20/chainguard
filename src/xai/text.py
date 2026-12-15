@@ -31,12 +31,29 @@ LABELS = {
 }
 
 
+def _label(name: str):
+    """Libellé lisible ; Elliptic anonymise ses caractéristiques (local_i, agg_i)."""
+    if name in LABELS:
+        return LABELS[name]
+    if name == "n_instr":
+        return "nombre d'instructions", "{:,.0f}"
+    if name.startswith("cnt_"):
+        return f"nombre d'opcodes {name[4:]}", "{:,.0f}"
+    if name.startswith("op_"):
+        return f"part d'instructions {name[3:]}", "{:.2%}"
+    if name.startswith("local_"):
+        return f"caractéristique propre n° {name[6:]}", "{:,.2f}"
+    if name.startswith("agg_"):
+        return f"caractéristique du voisinage n° {name[4:]}", "{:,.2f}"
+    return name, "{:,.2f}"
+
+
 def to_text(contribs, k=3) -> str:
     """Phrase lisible par un analyste SOC : raisons de l'alerte, puis facteurs atténuants."""
     top = sorted(contribs, key=lambda c: -abs(c.shap))[:k]
 
     def one(c):
-        label, fmt = LABELS.get(c.name, (c.name, "{:,.2f}"))
+        label, fmt = _label(c.name)
         val = fmt(c.value) if callable(fmt) else _fr(fmt.format(c.value))
         return f"{label} : {val}"
 

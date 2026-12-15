@@ -5,21 +5,26 @@ services:
       - discovery.type=single-node
       - xpack.security.enabled=false   # démo locale uniquement
       - ES_JAVA_OPTS=-Xms1g -Xmx1g
-    ports: ["9200:9200"]
+    ports: ["127.0.0.1:9200:9200"]
     volumes: ["esdata:/usr/share/elasticsearch/data"]
   kibana:
     image: docker.elastic.co/kibana/kibana:8.15.3
     environment:
       - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
       - XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY=chainguard-demo-key-0123456789abcdef
-    ports: ["5601:5601"]
+    ports: ["127.0.0.1:5601:5601"]
     depends_on: [elasticsearch]
   api:
     build: .
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false
     environment:
       - ES_URL=http://elasticsearch:9200
-    ports: ["8000:8000"]
+      - ELLIPTIC_DATA_DIR=/app/elliptic
+    volumes:
+      - "${ELLIPTIC_DATA_DIR:-./data/raw/elliptic/elliptic_bitcoin_dataset}:/app/elliptic:ro"
+    ports: ["127.0.0.1:8000:8000"]
     depends_on: [elasticsearch]
 volumes:
   esdata:

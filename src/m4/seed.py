@@ -8,6 +8,7 @@ import shap
 from xgboost import XGBClassifier
 
 from src.common.alert import Alert, FeatureContribution
+from src.xai.text import to_text
 
 MODEL_VERSION = "btc-xgb-v1"
 MODEL_PATH = pathlib.Path(__file__).resolve().parents[2] / "models" / f"{MODEL_VERSION}.joblib"
@@ -23,8 +24,8 @@ def train_btc_model(E):
 
 
 def explanation(score, contribs):
-    parts = [f"{c.name} = {c.value:.2f} ({'↑' if c.shap > 0 else '↓'} risque)" for c in contribs]
-    return f"Transaction Bitcoin au score {score:.2f}. Facteurs principaux : " + " ; ".join(parts) + "."
+    """Même gabarit que les wallets et les contrats (src/xai/text.py)."""
+    return f"Transaction Bitcoin au score {score:.2f}. " + to_text(contribs)
 
 
 def build_btc_alerts(E, clf, min_score=0.3, days=7, top_k=3):

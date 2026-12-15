@@ -1,14 +1,18 @@
 import os
 import time
 
+from functools import lru_cache
+
 import joblib
+import numpy as np
 import pandas as pd
 from dotenv import load_dotenv
 from web3 import Web3
 
-from src.common.alert import Alert
+from src.common.alert import Alert, FeatureContribution
 from src.common.elastic import index_alert, setup_index
 from src.features.opcodes import opcode_features
+from src.xai.text import to_text
 
 load_dotenv()
 
@@ -21,21 +25,52 @@ VOCAB = [f.removeprefix("op_") for f in FEATURES if f.startswith("op_")]
 THRESHOLD = 0.5
 
 
+def _features(code) -> pd.DataFrame:
+    return pd.DataFrame([opcode_features(code, VOCAB)]).reindex(columns=FEATURES, fill_value=0)
+
+
 def score_bytecode(code) -> float:
     """Probabilité Ponzi à partir du bytecode (sans accès réseau : testable hors ligne)."""
-    x = pd.DataFrame([opcode_features(code, VOCAB)]).reindex(columns=FEATURES, fill_value=0)
-    return float(MODEL.predict_proba(x)[0, 1])
+    return float(MODEL.predict_proba(_features(code))[0, 1])
+
+
+@lru_cache(maxsize=1)
+def _explainer():
+    import shap
+    return shap.TreeExplainer(MODEL)
+
+
+def explain_bytecode(code, k: int = 5) -> list[FeatureContribution]:
+    """Top-k contributions SHAP (classe Ponzi) pour un bytecode."""
+    x = _features(code)
+    sv = _explainer().shap_values(x)
+    sv = np.asarray(sv[1] if isinstance(sv, list) else sv)
+    if sv.ndim == 3:                       # (n, features, classes)
+        sv = sv[..., 1]
+    sv = sv.reshape(-1, len(FEATURES))[0]
+    order = np.argsort(-np.abs(sv))[:k]
+    return [FeatureContribution(name=FEATURES[j], value=float(x.iat[0, j]), shap=float(sv[j]))
+            for j in order]
+
+
+def alert_from_bytecode(code, address: str) -> Alert:
+    """Score + explication SHAP + phrase pour l'analyste, au format commun."""
+    p = score_bytecode(code)
+    contribs = explain_bytecode(code)
+    suspicious = p >= THRESHOLD
+    return Alert(chain="ethereum", entity_type="contract", address=address, score=p,
+                 label="suspicious" if suspicious else "normal",
+                 fraud_type="ponzi" if suspicious else "unknown",
+                 top_features=contribs,
+                 explanation_text=to_text(contribs) if suspicious else "",
+                 model_version=MODEL_VERSION)
 
 
 def score_contract(address: str) -> Alert:
     code = w3.eth.get_code(Web3.to_checksum_address(address))
     if len(code) == 0:
         raise ValueError("pas de bytecode : adresse non contrat ou contrat détruit")
-    p = score_bytecode(code)
-    return Alert(chain="ethereum", entity_type="contract", address=address, score=p,
-                 label="suspicious" if p >= THRESHOLD else "normal",
-                 fraud_type="ponzi" if p >= THRESHOLD else "unknown",
-                 model_version=MODEL_VERSION)
+    return alert_from_bytecode(code, address)
 
 
 _INDEX_READY = False

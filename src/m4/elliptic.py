@@ -1,10 +1,20 @@
 """Chargement d'Elliptic et split temporel, partagés par les notebooks du membre 4."""
+import os
 import pathlib
 from dataclasses import dataclass
 
 import pandas as pd
 
-DEFAULT_BASE = pathlib.Path(__file__).resolve().parents[2] / "data/raw/elliptic/elliptic_bitcoin_dataset"
+DEFAULT_BASE = pathlib.Path(os.getenv("ELLIPTIC_DATA_DIR") or (
+    pathlib.Path(__file__).resolve().parents[2] / "data/raw/elliptic/elliptic_bitcoin_dataset"
+))
+DATA_FILES = ("elliptic_txs_features.csv", "elliptic_txs_classes.csv", "elliptic_txs_edgelist.csv")
+
+
+def dataset_available(base=DEFAULT_BASE) -> bool:
+    return all((pathlib.Path(base) / name).is_file() for name in DATA_FILES)
+
+
 TRAIN_LAST, TEST_FIRST = 34, 35     # coupure de Weber et al. (2019)
 
 
@@ -19,9 +29,10 @@ class Elliptic:
     test: pd.DataFrame        # étiquetées, périodes 35..49
 
 
-def load_elliptic(base=DEFAULT_BASE) -> Elliptic:
+def load_elliptic(base=DEFAULT_BASE, *, compact: bool = False) -> Elliptic:
     base = pathlib.Path(base)
-    feat = pd.read_csv(base / "elliptic_txs_features.csv", header=None)
+    feature_types = {i: "float32" for i in range(2, 167)} if compact else None
+    feat = pd.read_csv(base / "elliptic_txs_features.csv", header=None, dtype=feature_types)
     cls = pd.read_csv(base / "elliptic_txs_classes.csv")
     edges = pd.read_csv(base / "elliptic_txs_edgelist.csv")
     edges.columns = ["txId1", "txId2"]          # noms normalisés quelle que soit la version du CSV
